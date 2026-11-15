@@ -642,6 +642,26 @@ $$;
 ALTER FUNCTION "public"."compute_hint_accuracy"("p_hint" "jsonb") OWNER TO "postgres";
 
 
+CREATE OR REPLACE FUNCTION "public"."current_discord_id"() RETURNS "text"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select coalesce(
+    auth.jwt() -> 'app_metadata' ->> 'provider_id',
+    (
+      select coalesce(i.provider_id, i.identity_data ->> 'sub')
+      from auth.identities i
+      where i.user_id = auth.uid()
+        and i.provider = 'discord'
+      limit 1
+    )
+  );
+$$;
+
+
+ALTER FUNCTION "public"."current_discord_id"() OWNER TO "postgres";
+
+
 CREATE OR REPLACE FUNCTION "public"."end_cybergrind_run"("p_status" "public"."cybergrind_run_status_enum") RETURNS json
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'auth', 'extensions'
@@ -2407,6 +2427,20 @@ $$;
 
 
 ALTER FUNCTION "public"."is_member_of_guild"("p_guild_id" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."my_submitter_ids"() RETURNS SETOF bigint
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select p.id::bigint
+  from public.submitter_profiles p
+  where public.current_discord_id() is not null
+    and p.discord_user_id::text = public.current_discord_id();
+$$;
+
+
+ALTER FUNCTION "public"."my_submitter_ids"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."pick_daily_enemy"() RETURNS "void"
@@ -4782,7 +4816,7 @@ CREATE TABLE IF NOT EXISTS "public"."inferno_daily_rounds" (
     "id" bigint NOT NULL,
     "set_id" bigint NOT NULL,
     "round_number" smallint NOT NULL,
-    "image_submission_id" bigint NOT NULL,
+    "image_submission_id" bigint,
     "correct_level_id" bigint NOT NULL,
     "public_image_url" "text" NOT NULL,
     "submitter_id" bigint NOT NULL,
@@ -5576,7 +5610,7 @@ ALTER TABLE ONLY "public"."ig_cybergrind_rounds"
 
 
 ALTER TABLE ONLY "public"."ig_cybergrind_rounds"
-    ADD CONSTRAINT "ig_cybergrind_rounds_image_submission_id_fkey" FOREIGN KEY ("image_submission_id") REFERENCES "public"."image_submissions"("id");
+    ADD CONSTRAINT "ig_cybergrind_rounds_image_submission_id_fkey" FOREIGN KEY ("image_submission_id") REFERENCES "public"."image_submissions"("id") ON DELETE SET NULL;
 
 
 
@@ -5616,7 +5650,7 @@ ALTER TABLE ONLY "public"."inferno_daily_rounds"
 
 
 ALTER TABLE ONLY "public"."inferno_daily_rounds"
-    ADD CONSTRAINT "inferno_daily_rounds_image_submission_id_fkey" FOREIGN KEY ("image_submission_id") REFERENCES "public"."image_submissions"("id");
+    ADD CONSTRAINT "inferno_daily_rounds_image_submission_id_fkey" FOREIGN KEY ("image_submission_id") REFERENCES "public"."image_submissions"("id") ON DELETE SET NULL;
 
 
 
@@ -5651,7 +5685,7 @@ ALTER TABLE ONLY "public"."inferno_guesses"
 
 
 ALTER TABLE ONLY "public"."inferno_image_guesses"
-    ADD CONSTRAINT "inferno_image_guesses_id_image_submit_fkey" FOREIGN KEY ("id_image_submit") REFERENCES "public"."image_submissions"("id");
+    ADD CONSTRAINT "inferno_image_guesses_id_image_submit_fkey" FOREIGN KEY ("id_image_submit") REFERENCES "public"."image_submissions"("id") ON DELETE CASCADE;
 
 
 
@@ -5919,6 +5953,14 @@ CREATE POLICY "View wins of people in the same server" ON "public"."user_wins" F
 
 
 
+CREATE POLICY "authenticated can read approved submissions" ON "public"."image_submissions" FOR SELECT TO "authenticated" USING (("status" = 'approved'::"text"));
+
+
+
+CREATE POLICY "authenticated can read submitter profiles" ON "public"."submitter_profiles" FOR SELECT TO "authenticated" USING (true);
+
+
+
 ALTER TABLE "public"."current_daily_choice" ENABLE ROW LEVEL SECURITY;
 
 
@@ -6004,6 +6046,10 @@ ALTER TABLE "public"."streak_cache" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."submission_forums" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "submitter can read own submissions" ON "public"."image_submissions" FOR SELECT TO "authenticated" USING (("submitter_id" IN ( SELECT "public"."my_submitter_ids"() AS "my_submitter_ids")));
+
 
 
 ALTER TABLE "public"."submitter_profiles" ENABLE ROW LEVEL SECURITY;
@@ -6304,6 +6350,13 @@ GRANT ALL ON FUNCTION "public"."compute_hint_accuracy"("p_hint" "jsonb") TO "ser
 
 
 
+REVOKE ALL ON FUNCTION "public"."current_discord_id"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."current_discord_id"() TO "anon";
+GRANT ALL ON FUNCTION "public"."current_discord_id"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."current_discord_id"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."end_cybergrind_run"("p_status" "public"."cybergrind_run_status_enum") TO "anon";
 GRANT ALL ON FUNCTION "public"."end_cybergrind_run"("p_status" "public"."cybergrind_run_status_enum") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."end_cybergrind_run"("p_status" "public"."cybergrind_run_status_enum") TO "service_role";
@@ -6545,6 +6598,13 @@ GRANT ALL ON FUNCTION "public"."init_game"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."is_member_of_guild"("p_guild_id" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."is_member_of_guild"("p_guild_id" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."is_member_of_guild"("p_guild_id" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."my_submitter_ids"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."my_submitter_ids"() TO "anon";
+GRANT ALL ON FUNCTION "public"."my_submitter_ids"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."my_submitter_ids"() TO "service_role";
 
 
 

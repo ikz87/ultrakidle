@@ -642,7 +642,7 @@ export type Database = {
         Row: {
           correct_level_id: number
           id: number
-          image_submission_id: number
+          image_submission_id: number | null
           public_image_url: string
           round_number: number
           set_id: number
@@ -651,7 +651,7 @@ export type Database = {
         Insert: {
           correct_level_id: number
           id?: never
-          image_submission_id: number
+          image_submission_id?: number | null
           public_image_url: string
           round_number: number
           set_id: number
@@ -660,7 +660,7 @@ export type Database = {
         Update: {
           correct_level_id?: number
           id?: never
-          image_submission_id?: number
+          image_submission_id?: number | null
           public_image_url?: string
           round_number?: number
           set_id?: number
@@ -1436,6 +1436,7 @@ export type Database = {
         Returns: Json
       }
       compute_hint_accuracy: { Args: { p_hint: Json }; Returns: number }
+      current_discord_id: { Args: never; Returns: string }
       end_cybergrind_run: {
         Args: {
           p_status: Database["public"]["Enums"]["cybergrind_run_status_enum"]
@@ -1481,6 +1482,7 @@ export type Database = {
       has_never_played: { Args: never; Returns: boolean }
       init_game: { Args: never; Returns: Json }
       is_member_of_guild: { Args: { p_guild_id: string }; Returns: boolean }
+      my_submitter_ids: { Args: never; Returns: number[] }
       pick_daily_enemy: { Args: never; Returns: undefined }
       reset_user_daily: { Args: { p_user_id: string }; Returns: undefined }
       run_daily_rotation: { Args: never; Returns: undefined }
