@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabaseClient";
+import type { EnemySortMode } from "../lib/enemy_stats";
 
 export type GuessboardColumn =
   | "enemy_name"
@@ -43,6 +44,7 @@ export interface UserSettings {
     incorrect: RGB;
   };
   journalOrder: number[];
+  journalSort: EnemySortMode;
 }
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
     incorrect: { r: 0.94, g: 0.27, b: 0.27 },
   },
   journalOrder: [],
+  journalSort: "appearance",
 };
 
 interface SettingsContextType {
@@ -92,32 +95,44 @@ const SettingsContext = createContext<SettingsContextType | undefined>(
   undefined,
 );
 
-const mergeSettings = (base: UserSettings, patch: any): UserSettings => ({
-  ...base,
-  ...patch,
-  allowRandomGuess: {
-    ...base.allowRandomGuess,
-    ...(patch?.allowRandomGuess || {}),
-  },
-  confirmDialogs: {
-    ...base.confirmDialogs,
-    ...(patch?.confirmDialogs || {}),
-  },
-  persistImageControls: {
-    infernoguessr: {
-      ...base.persistImageControls.infernoguessr,
-      ...(patch?.persistImageControls?.infernoguessr || {}),
+const mergeSettings = (base: UserSettings, patch: any): UserSettings => {
+  const merged: UserSettings = {
+    ...base,
+    ...patch,
+    allowRandomGuess: {
+      ...base.allowRandomGuess,
+      ...(patch?.allowRandomGuess || {}),
     },
-    igCybergrind: {
-      ...base.persistImageControls.igCybergrind,
-      ...(patch?.persistImageControls?.igCybergrind || {}),
+    confirmDialogs: {
+      ...base.confirmDialogs,
+      ...(patch?.confirmDialogs || {}),
     },
-  },
-  customColors: {
-    ...base.customColors,
-    ...(patch?.customColors || {}),
-  },
-});
+    persistImageControls: {
+      infernoguessr: {
+        ...base.persistImageControls.infernoguessr,
+        ...(patch?.persistImageControls?.infernoguessr || {}),
+      },
+      igCybergrind: {
+        ...base.persistImageControls.igCybergrind,
+        ...(patch?.persistImageControls?.igCybergrind || {}),
+      },
+    },
+    customColors: {
+      ...base.customColors,
+      ...(patch?.customColors || {}),
+    },
+  };
+
+  // Older settings only stored a custom order. Keep showing CUSTOM for those
+  // instead of silently switching them to the default preset.
+  if (!patch || !("journalSort" in patch)) {
+    if (Array.isArray(patch?.journalOrder) && patch.journalOrder.length > 0) {
+      merged.journalSort = "custom";
+    }
+  }
+
+  return merged;
+};
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<UserSettings>(() => {

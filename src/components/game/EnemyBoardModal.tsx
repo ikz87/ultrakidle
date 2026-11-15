@@ -2,11 +2,18 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { EnemyIcon } from "./EnemyIcon";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
+import Select, { type SelectOption } from "../ui/Select";
 import {
   enemies,
   resolveEnemyOrder,
   type EnemyEntry,
 } from "../../lib/enemy_list";
+import {
+  loadEnemyStats,
+  sortEnemies,
+  type EnemySortMode,
+  type EnemySortStats,
+} from "../../lib/enemy_stats";
 import { useSettings } from "../../context/SettingsContext";
 
 interface EnemyBoardModalProps {
@@ -101,10 +108,39 @@ export const EnemyBoardModal = ({
 }: EnemyBoardModalProps) => {
   const { settings, updateSettings } = useSettings();
 
-  const orderedEnemies = useMemo(
-    () => resolveEnemyOrder(settings.journalOrder),
-    [settings.journalOrder],
+  const sortMode: EnemySortMode = settings.journalSort ?? "appearance";
+  const [stats, setStats] = useState<EnemySortStats>(() => new Map());
+
+  const sortOptions = useMemo<SelectOption<EnemySortMode>[]>(
+    () => [
+      ...(sortMode === "custom"
+        ? [{ value: "custom" as const, label: "Custom" }]
+        : []),
+      { value: "appearance", label: "Appearance" },
+      { value: "health", label: "Health" },
+      { value: "levels", label: "Total Levels" },
+      { value: "alphabetical", label: "Alphabetically" },
+    ],
+    [sortMode],
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let active = true;
+    loadEnemyStats().then((loaded) => {
+      if (active) setStats(loaded);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  const orderedEnemies = useMemo(() => {
+    if (sortMode === "custom") return resolveEnemyOrder(settings.journalOrder);
+    return sortEnemies(enemies, sortMode, stats);
+  }, [sortMode, settings.journalOrder, stats]);
 
   const [draggedId, setDraggedId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
@@ -216,7 +252,7 @@ export const EnemyBoardModal = ({
 
     const [moved] = ids.splice(from, 1);
     ids.splice(to, 0, moved);
-    updateSettings({ journalOrder: ids });
+    updateSettings({ journalOrder: ids, journalSort: "custom" });
   };
 
   const finishDrag = (apply: boolean) => {
@@ -254,8 +290,9 @@ export const EnemyBoardModal = ({
     onToggleEnemy(id);
   };
 
-  const resetOrder = () => updateSettings({ journalOrder: [] });
-  const hasCustomOrder = (settings.journalOrder?.length ?? 0) > 0;
+  const resetOrder = () =>
+    updateSettings({ journalOrder: [], journalSort: "appearance" });
+  const hasCustomOrder = sortMode === "custom";
 
   // Prevent the page from scrolling while an enemy is being dragged on touch
   // and auto-scroll the grid when the pointer hovers close to its edges.
@@ -327,6 +364,15 @@ export const EnemyBoardModal = ({
             <Button variant="outline" size="sm" onClick={onClearAll}>
               Cross All
             </Button>
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-white/40">
+              <span>Order by</span>
+              <Select
+                value={sortMode}
+                options={sortOptions}
+                onChange={(next) => updateSettings({ journalSort: next })}
+                ariaLabel="Journal order"
+              />
+            </div>
             {hasCustomOrder && (
               <Button variant="outline" size="sm" onClick={resetOrder}>
                 Reset Order
