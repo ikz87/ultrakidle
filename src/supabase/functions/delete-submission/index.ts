@@ -52,13 +52,18 @@ function json(body: unknown, status = 200) {
 function discordIdOf(user: {
   app_metadata?: Record<string, unknown>;
   identities?: { provider: string; identity_data?: Record<string, unknown>; id?: string }[];
+  email?: string;
 }): string | null {
   const fromMetadata = user.app_metadata?.provider_id;
   if (typeof fromMetadata === "string" && fromMetadata) return fromMetadata;
 
   const identity = user.identities?.find((i) => i.provider === "discord");
   const fromIdentity = identity?.id ?? identity?.identity_data?.sub;
-  return typeof fromIdentity === "string" && fromIdentity ? fromIdentity : null;
+  if (typeof fromIdentity === "string" && fromIdentity) return fromIdentity;
+
+  // Sessions created by the main app (<discord_id>@discord.internal).
+  const match = /^(\d+)@discord\.internal$/.exec(user.email ?? "");
+  return match ? match[1] : null;
 }
 
 function localDate(timeZone: string): string {
