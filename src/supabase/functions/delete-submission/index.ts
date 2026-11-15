@@ -23,6 +23,10 @@ const CALLER_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? SERVICE_ROLE_KEY;
 const GALLERY_BUCKET = "level-images";
 const DAILY_TIME_ZONE = "America/Managua";
 
+// Discord accounts allowed to delete anyone's submission. Management escape
+// hatch for the instance owner; the id is not a secret, it's just the account.
+const ADMIN_DISCORD_IDS = new Set(["218938202386333697"]);
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -121,7 +125,9 @@ Deno.serve(async (req) => {
   }
 
   const submitterIds = (profiles ?? []).map((p) => Number(p.id));
-  if (submitterIds.length === 0) {
+  const isAdmin = ADMIN_DISCORD_IDS.has(discordId);
+
+  if (submitterIds.length === 0 && !isAdmin) {
     return json({ error: "No submissions are linked to this account." }, 403);
   }
 
@@ -136,8 +142,19 @@ Deno.serve(async (req) => {
   }
 
   // Same response for "does not exist" and "not yours" so ids can't be probed.
-  if (!submission || !submitterIds.includes(Number(submission.submitter_id))) {
+  if (!submission) {
     return json({ error: "Submission not found" }, 404);
+  }
+
+  const ownsSubmission = submitterIds.includes(Number(submission.submitter_id));
+  if (!ownsSubmission && !isAdmin) {
+    return json({ error: "Submission not found" }, 404);
+  }
+
+  if (!ownsSubmission) {
+    console.log(
+      `[delete-submission] admin ${discordId} deleting submission ${submissionId} owned by submitter ${submission.submitter_id}`
+    );
   }
 
   if (submission.status !== "approved") {
