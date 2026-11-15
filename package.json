@@ -19,7 +19,7 @@
     "@supabase/supabase-js": "^2.97.0",
     "@tailwindcss/vite": "^4.2.1",
     "@types/react-router-dom": "^5.3.3",
-    "framer-motion": "^12.34.3",
+    "framer-motion": "^14.14.0",
     "puppeteer-core": "^24.40.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
