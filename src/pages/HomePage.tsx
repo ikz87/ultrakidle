@@ -188,7 +188,7 @@ const SEASONAL_CELEBRATIONS: Partial<
 > = {
   EASTER: { text: "HAPPY EASTER", color: "#FF9BEE" },
   HALLOWEEN: { text: "HAPPY HALLOWEEN", color: "#FFAB00" },
-  CHRISTMAS: { text: "HAPPY CHRISTMAS", color: "#FF0000" },
+  CHRISTMAS: { text: "MERRY CHRISTMAS", color: "#FF0000" },
 };
 
 const HomePage = () => {
