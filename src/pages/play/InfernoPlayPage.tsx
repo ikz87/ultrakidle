@@ -863,97 +863,8 @@ const InfernoPlayPage = () => {
             )
           ) : (
             <>
-              <div
-                ref={imageRef}
-                className="relative aspect-video bg-black border border-white/10 overflow-hidden group"
-              >
-                <div
-                  className="h-full w-full select-none"
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  style={{
-                    transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom
-                      }px)`,
-                    filter: `brightness(${gamma})`,
-                    cursor:
-                      zoom > 1
-                        ? isDragging.current
-                          ? "grabbing"
-                          : "grab"
-                        : "default",
-                    touchAction: zoom > 1 ? "none" : "auto",
-                  }}
-                >
-                  {!imageLoaded && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
-                      <span className="text-white/30 text-xs uppercase tracking-widest animate-pulse">
-                        LOADING IMAGE...
-                      </span>
-                    </div>
-                  )}
-                  <DownscaledImage
-                    src={
-                      resolveRoundImage(
-                        displayRound.round_number,
-                        displayRound.image_url
-                      ) +
-                      (imgRetry > 0
-                        ? `${resolveRoundImage(
-                          displayRound.round_number,
-                          displayRound.image_url
-                        ).includes("?")
-                          ? "&"
-                          : "?"
-                        }_r=${imgRetry}`
-                        : "")
-                    }
-                    alt="Target"
-                    className="w-full h-full pointer-events-none"
-                    draggable={false}
-                    zoom={zoom}
-                    onLoad={() => {
-                      setImageLoaded(true);
-                      if (imgRetryTimer.current)
-                        clearTimeout(imgRetryTimer.current);
-                    }}
-                    onError={handleImageError}
-                  />
-                </div>
-                <div className="absolute bottom-3 right-3 flex flex-col gap-2 transition-opacity z-10">
-                  <div className="bg-black/80 p-2 border border-white/10 flex flex-col gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] text-white/40 uppercase tracking-widest">
-                        Zoom: {zoom}x
-                      </label>
-                      <input
-                        type="range"
-                        min="1"
-                        max="4"
-                        step="0.5"
-                        value={zoom}
-                        onChange={(e) => setZoom(parseFloat(e.target.value))}
-                        className="w-24 md:w-32 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-white"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] text-white/40 uppercase tracking-widest">
-                        Gamma: {gamma}
-                      </label>
-                      <input
-                        type="range"
-                        min="0.5"
-                        max="2"
-                        step="0.1"
-                        value={gamma}
-                        onChange={(e) => setGamma(parseFloat(e.target.value))}
-                        className="w-24 md:w-32 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-white"
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute top-3 right-3 flex items-center gap-2 px-2 py-1 bg-black/60 border border-white/10 z-10">
+              <div className="relative">
+                <div className="flex items-center gap-2 px-2 py-1 bg-black/60 border border-white/10 z-10 w-fit mb-2 md:mb-0 md:absolute md:top-3 md:right-3">
                   <span className="text-[12px] text-white/50 uppercase tracking-widest">
                     CAPTURED BY:
                   </span>
@@ -965,6 +876,97 @@ const InfernoPlayPage = () => {
                   <span className="text-white font-bold text-[12px]">
                     {displayRound.submitted_by.name}
                   </span>
+                </div>
+                <div
+                  ref={imageRef}
+                  className="relative aspect-video bg-black border border-white/10 overflow-hidden group"
+                >
+                  <div
+                    className="h-full w-full select-none"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                    style={{
+                      transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom
+                        }px)`,
+                      filter: `brightness(${gamma})`,
+                      cursor:
+                        zoom > 1
+                          ? isDragging.current
+                            ? "grabbing"
+                            : "grab"
+                          : "default",
+                      touchAction: zoom > 1 ? "none" : "auto",
+                    }}
+                  >
+                    {!imageLoaded && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
+                        <span className="text-white/30 text-xs uppercase tracking-widest animate-pulse">
+                          LOADING IMAGE...
+                        </span>
+                      </div>
+                    )}
+                    <DownscaledImage
+                      src={
+                        resolveRoundImage(
+                          displayRound.round_number,
+                          displayRound.image_url
+                        ) +
+                        (imgRetry > 0
+                          ? `${resolveRoundImage(
+                            displayRound.round_number,
+                            displayRound.image_url
+                          ).includes("?")
+                            ? "&"
+                            : "?"
+                          }_r=${imgRetry}`
+                          : "")
+                      }
+                      alt="Target"
+                      className="w-full h-full pointer-events-none"
+                      draggable={false}
+                      zoom={zoom}
+                      onLoad={() => {
+                        setImageLoaded(true);
+                        if (imgRetryTimer.current)
+                          clearTimeout(imgRetryTimer.current);
+                      }}
+                      onError={handleImageError}
+                    />
+                  </div>
+                  <div className="absolute bottom-3 right-3 flex flex-col gap-2 transition-opacity z-10">
+                    <div className="bg-black/80 p-2 border border-white/10 flex flex-col gap-3">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] text-white/40 uppercase tracking-widest">
+                          Zoom: {zoom}x
+                        </label>
+                        <input
+                          type="range"
+                          min="1"
+                          max="4"
+                          step="0.5"
+                          value={zoom}
+                          onChange={(e) => setZoom(parseFloat(e.target.value))}
+                          className="w-24 md:w-32 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-white"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] text-white/40 uppercase tracking-widest">
+                          Gamma: {gamma}
+                        </label>
+                        <input
+                          type="range"
+                          min="0.5"
+                          max="2"
+                          step="0.1"
+                          value={gamma}
+                          onChange={(e) => setGamma(parseFloat(e.target.value))}
+                          className="w-24 md:w-32 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
